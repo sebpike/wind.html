@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+background:#0b1d2a;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+.container{
+max-width:420px;
+margin:auto;
+padding:20px;
+}
+
+.speed{
+font-size:64px;
+font-weight:bold;
+}
+
+.gust{
+font-size:28px;
+margin-top:10px;
+}
+
+.label{
+font-size:14px;
+color:#9fb3c8;
+}
+
+#compass{
+width:140px;
+margin:20px auto;
+transition: transform .5s ease;
+}
+
+canvas{
+margin-top:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="label">Wind Speed</div>
+<div class="speed" id="speed">--</div>
+
+<div class="gust">
+Gust: <span id="gust">--</span>
+</div>
+
+<img id="compass"
+src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Compass_Rose_English.svg/200px-Compass_Rose_English.svg.png">
+
+<div class="label">Direction</div>
+<div id="dir">--</div>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+<script>
+
+const station="ICOCORKK2"
+
+const chart=new Chart(
+document.getElementById("chart"),
+{
+type:"line",
+data:{
+labels:[],
+datasets:[{
+label:"Gust km/h",
+data:[],
+borderWidth:2,
+tension:0.4
+}]
+},
+options:{
+plugins:{legend:{display:false}},
+scales:{y:{beginAtZero:true}}
+}
+}
+)
+
+async function update(){
+
+const url=`https://api.weather.com/v2/pws/observations/current?stationId=${station}&format=json&units=m`
+
+const r=await fetch(url)
+const data=await r.json()
+
+const obs=data.observations[0]
+
+const speed=obs.metric.windSpeed
+const gust=obs.metric.windGust
+const dir=obs.winddir
+
+document.getElementById("speed").innerHTML=speed+" km/h"
+document.getElementById("gust").innerHTML=gust+" km/h"
+document.getElementById("dir").innerHTML=dir+"°"
+
+document.getElementById("compass").style.transform=
+"rotate("+dir+"deg)"
+
+const t=new Date().toLocaleTimeString()
+
+chart.data.labels.push(t)
+chart.data.datasets[0].data.push(gust)
+
+if(chart.data.labels.length>20){
+chart.data.labels.shift()
+chart.data.datasets[0].data.shift()
+}
+
+chart.update()
+
+}
+
+update()
+
+setInterval(update,30000)
+
+</script>
+
+</body>
+</html>
